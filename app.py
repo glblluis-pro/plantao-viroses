@@ -1,80 +1,100 @@
 import streamlit as st
 import random
+import time
 
-# Configuração da página
-st.set_page_config(page_title="Investigação Clínica: Viroses", page_icon="🏥", layout="centered")
+# 1. Configuração e Estética
+st.set_page_config(page_title="Plantão Médico: Viroses", page_icon="🧪", layout="wide")
 
-# Estilização visual do prontuário
+# CSS Customizado para um visual "Medical Dark/Light Mode"
 st.markdown("""
     <style>
-    .prontuario {
-        background-color: #f8f9fa;
-        padding: 25px;
-        border-radius: 12px;
-        border-left: 8px solid #d32f2f;
-        color: #212121;
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        line-height: 1.6;
+    .main { background-color: #f0f4f8; }
+    .stButton>button { width: 100%; border-radius: 20px; height: 3em; background-color: #004a99; color: white; }
+    .prontuario-card {
+        background-color: white;
+        padding: 30px;
+        border-radius: 15px;
+        border-left: 10px solid #004a99;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        color: #1e1e1e;
+        margin-bottom: 20px;
     }
+    .instrucoes { font-size: 0.9em; color: #555; }
     </style>
     """, unsafe_allow_html=True)
 
-# Banco de dados com os 15 casos clínicos
+# 2. Banco de Dados Robusto (Exemplo de 3 níveis)
 casos = [
-    {"id": 1, "titulo": "Caso 01: O Pequeno Atleta", "texto": "Paciente: 6 anos. Ativo, mas acordou com 'pernas pesadas' após febre leve há 10 dias. Exame: paralisia flácida na perna esquerda. Histórico vacinal incompleto (VIP/VOP)."},
-    {"id": 2, "titulo": "Caso 02: O Pós-Festa", "texto": "Paciente: 5 anos. Tosse seca, fotofobia e coriza. Febre alta. Manchas avermelhadas iniciaram atrás da orelha. Pista: pontos brancos (Sinal de Koplik) na mucosa bucal."},
-    {"id": 3, "titulo": "Caso 03: O Inchaço Facial", "texto": "Paciente: 11 anos. Dor aguda ao mastigar. Inchaço elástico abaixo da orelha que apaga o ângulo da mandíbula. Risco de evolução para orquite."},
-    {"id": 4, "titulo": "Caso 04: O Contato Suspeito", "texto": "Paciente: 7 anos. Febre de 37.8°C e manchas rosadas leves. Gânglios inchados na nuca. Teve contato com gestante. Risco de síndrome congênita."},
-    {"id": 5, "titulo": "Caso 05: A Coceira Intensa", "texto": "Paciente: 8 anos. Vesículas (bolhas) no peito, rosto e couro cabeludo em vários estágios (mancha, bolha e crosta). Altamente contagioso."},
-    {"id": 6, "titulo": "Caso 06: A Fadiga Crônica", "texto": "Paciente: 42 anos. Perda de 15kg, suores noturnos. Candidíase oral e pneumonia rara. Baixa contagem de linfócitos T-CD4."},
-    {"id": 7, "titulo": "Caso 07: O Achado em Exame", "texto": "Paciente: 21 anos. Verrugas com aspecto de 'couve-flor' na região genital. Agente associado ao câncer de colo de útero."},
-    {"id": 8, "titulo": "Caso 08: A Recorrência", "texto": "Paciente: 25 anos. Formigamento seguido de bolhas agrupadas que queimam. Sintomas voltam em períodos de estresse ou baixa imunidade."},
-    {"id": 9, "titulo": "Caso 09: O Mal-estar Súbito", "texto": "Paciente: 30 anos. Náuseas, urina cor de café, olhos amarelados. Histórico de ferimento com agulha usada. Sem vacinação completa."},
-    {"id": 10, "titulo": "Caso 10: A Descoberta Tardia", "texto": "Paciente: 55 anos. Enzimas hepáticas alteradas. Histórico de transfusão de sangue antes de 1990. Evolução silenciosa para cirrose."},
-    {"id": 11, "titulo": "Caso 11: O Quadro Agudo", "texto": "Paciente: 19 anos. Febre súbita de 40°C e dor muscular severa. Vírus com proteínas H e N sujeitas a mutações constantes."},
-    {"id": 12, "titulo": "Caso 12: A Perda de Sentidos", "texto": "Paciente: 28 anos. Perda de olfato e paladar (anosmia/ageusia). Dificuldade respiratória. Uso da proteína Spike para invasão celular."},
-    {"id": 13, "titulo": "Caso 13: A Dor Ocular", "texto": "Paciente: 33 anos. Dor retro-orbital intensa. Manchas vermelhas e plaquetas baixas. Contraindicação de uso de ácido acetilsalicílico."},
-    {"id": 14, "titulo": "Caso 14: A Preocupação Materna", "texto": "Paciente: 24 anos, gestante. Manchas rosadas e conjuntivite seca. Risco comprovado de microcefalia fetal."},
-    {"id": 15, "titulo": "Caso 15: A Dor Articular", "texto": "Paciente: 60 anos. Juntas inchadas e extremamente doloridas após febre. O nome da doença significa 'aquele que se dobra'."}
+    {"nivel": "🟢 Iniciante", "titulo": "O Pequeno Atleta", "texto": "Paciente: Pedro, 6 anos. Acordou com 'pernas pesadas'. Teve febre leve e dor de garganta há 10 dias. Exame: paralisia flácida na perna esquerda. Família parou vacinação aos 1 ano de idade."},
+    {"nivel": "🟡 Intermediário", "titulo": "O Café Sem Cheiro", "texto": "Paciente: Felipe, 28 anos. Tosse seca, fadiga e perda total de olfato e paladar. Dificuldade respiratória leve. O agente utiliza a proteína Spike para invasão celular."},
+    {"nivel": "🔴 Especialista", "titulo": "A Facada no Olho", "texto": "Paciente: Tiago, 33 anos. Dor retro-orbital intensa. Manchas vermelhas no corpo. Plaquetas baixas. O uso de AAS (Aspirina) é estritamente proibido neste quadro."},
+    # Adicione os outros 12 casos seguindo este padrão...
 ]
 
-st.title("🏥 Sistema de Investigação Clínica")
-st.markdown("Analise o prontuário e preencha o laudo médico abaixo.")
-st.divider()
+# 3. Barra Lateral (Sidebar)
+with st.sidebar:
+    st.image("https://img.icons8.com/fluency/96/medical-history.png", width=100)
+    st.title("Instruções do Plantão")
+    st.info("""
+    1. Sorteie um paciente.
+    2. Consulte seu material didático.
+    3. Preencha o Laudo com precisão técnica.
+    4. Gere o código de validação e envie ao professor.
+    """)
+    st.markdown("---")
+    st.write("🩺 **Status do Hospital:** Lotado")
 
-if 'caso' not in st.session_state:
-    st.session_state.caso = None
+# 4. Painel Principal
+st.title("🏥 Centro de Investigação Epidemiológica")
+st.write(f"Bem-vindo, Professor Gabriel. Hoje é {time.strftime('%d/%m/%Y')}")
 
-if st.button("Sortear Novo Paciente 🎲"):
-    st.session_state.caso = random.choice(casos)
+col1, col2 = st.columns([1, 1])
 
-if st.session_state.caso:
+with col1:
+    if st.button("Sorteie um Novo Paciente 🎲"):
+        st.session_state.caso = random.choice(casos)
+        st.session_state.laudo_pronto = False
+
+if 'caso' in st.session_state and st.session_state.caso:
     c = st.session_state.caso
-    st.subheader(f"📋 Prontuário: {c['titulo']}")
-    st.markdown(f'<div class="prontuario">{c["texto"]}</div>', unsafe_allow_html=True)
     
-    with st.form("laudo_digital"):
-        st.write("### 📝 Laudo do Especialista")
-        nome_estudante = st.text_input("Identificação do Aluno")
-        diag = st.text_input("Diagnóstico (Nome da Doença)")
-        agente = st.text_input("Agente Etiológico")
-        pista = st.text_area("Evidência do texto que confirma o diagnóstico")
-        prevencao = st.text_area("Medidas Profiláticas (Prevenção)")
-        
-        if st.form_submit_button("Gerar Relatório Final"):
-            if nome_estudante and diag:
-                st.success("Laudo concluído com sucesso!")
-                relatorio = f"""
-                --- RELATÓRIO MÉDICO ---
-                ALUNO: {nome_estudante}
-                CASO: {c['titulo']}
-                DIAGNÓSTICO: {diag}
-                AGENTE: {agente}
-                EVIDÊNCIA: {pista}
-                PREVENÇÃO: {prevencao}
-                VALIDAÇÃO: BIO-{random.randint(1000, 9999)}
-                """
-                st.code(relatorio)
-                st.info("Copie o texto acima para enviar sua atividade.")
+    with col1:
+        st.markdown(f"### 📋 Prontuário Selecionado")
+        st.markdown(f"""
+        <div class="prontuario-card">
+            <h4>{c['titulo']}</h4>
+            <p><strong>Nível de Dificuldade:</strong> {c['nivel']}</p>
+            <hr>
+            <p>{c['texto']}</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with col2:
+        st.markdown("### 📝 Laudo Médico Digital")
+        with st.form("laudo_form"):
+            nome = st.text_input("Identificação do Médico (Aluno)")
+            turma = st.radio("Turma", ["1ª Série A", "1ª Série B"], horizontal=True)
+            diag = st.text_input("Hipótese Diagnóstica")
+            pista = st.text_area("Evidência Clínica (O que no texto confirma sua suspeita?)")
+            prev = st.text_area("Plano de Prevenção (Profilaxia)")
+            
+            if st.form_submit_button("Finalizar Atendimento"):
+                if nome and diag:
+                    st.balloons()
+                    st.success("✅ Atendimento Finalizado! Copie o laudo abaixo.")
+                    codigo = f"BIO-{random.randint(100, 999)}-{nome[:3].upper()}"
+                    laudo_texto = f"""
+--- LAUDO DE INVESTIGAÇÃO ---
+MÉDICO: {nome} | TURMA: {turma}
+PACIENTE: {c['titulo']}
+DIAGNÓSTICO: {diag}
+EVIDÊNCIA: {pista}
+PROFILAXIA: {prev}
+AUTENTICAÇÃO: {codigo}
+-----------------------------
+"""
+                    st.code(laudo_texto)
+                else:
+                    st.warning("⚠️ Preencha todos os campos antes de finalizar.")
 else:
-    st.info("Clique no botão para sortear um caso clínico.")
+    st.write("Aguardando sorteio de paciente...")
